@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ship Inspection Checklist</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #132238;
+      --muted: #5a6b82;
+      --line: #d9e1ec;
+      --accent: #0f4c81;
+      --ok: #1b7f4b;
+      --warn: #b85d00;
+      --na: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 72px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--accent);
+      color: #fff;
+      padding: 12px 14px;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 { font-size: 16px; margin: 0; }
+    .readiness { font-size: 12px; opacity: 0.9; margin-top: 4px; }
+    .bar {
+      height: 6px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 99px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .bar > div { height: 100%; background: #4ade80; width: 0%; transition: width 0.2s; }
+    .tabs, .toolbar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    button, select, input, textarea {
+      font: inherit;
+      font-size: 13px;
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn.ghost {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
+    }
+    main { padding: 12px; max-width: 780px; margin: 0 auto; }
+    .group-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 14px 2px 6px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .q-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .q-title { font-weight: 600; font-size: 14px; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      border: 1px solid var(--line);
+    }
+    .badge.ready { color: var(--ok); border-color: #9ad8b6; background: #eefbf3; }
+    .badge.finding { color: var(--warn); border-color: #f3c48e; background: #fff7ed; }
+    .badge.na { color: var(--na); background: #f3f4f6; }
+    .body { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+    .sub {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 13px;
+    }
+    .guidance {
+      background: #f0f5fb;
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      font-size: 12px;
+      margin: 8px 0;
+      border-radius: 4px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 58px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 6px;
+    }
+    .status-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    dialog {
+      width: min(92vw, 440px);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .field { margin-bottom: 10px; font-size: 13px; }
+    .field label { display: block; margin: 4px 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1 id="vesselTitle">MV KEN EI — Inspection Prep</h1>
+      <button class="btn ghost" id="openProfileBtn">⚓ Profile</button>
+    </div>
+    <div class="readiness" id="readinessText">0 of 0 questions ready</div>
+    <div class="bar"><div id="readinessBar"></div></div>
+  </header>
+
+  <nav class="tabs" id="viewTabs">
+    <button class="btn active" data-view="section">By Section</button>
+    <button class="btn" data-view="rank">By Rank</button>
+    <button class="btn" data-view="location">By Location</button>
+  </nav>
+
+  <div class="toolbar">
+    <button class="btn" id="todoToggle">◑ To-do only</button>
+    <button class="btn" id="exportJsonBtn">⤓ Backup JSON</button>
+    <button class="btn" id="importJsonBtn">⤒ Import JSON</button>
+    <button class="btn" id="exportTxtBtn">📄 Text Report</button>
+    <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+  </div>
+
+  <main id="list"></main>
+
+  <dialog id="profileDialog">
+    <h3 style="margin-top:0">Vessel Profile</h3>
+    <div class="field">
+      <strong>Vessel name</strong>
+      <input id="vesselNameInput" type="text" style="width:100%;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;" />
+    </div>
+    <div class="field">
+      <strong>Inspection date (optional)</strong>
+      <input id="inspDateInput" type="date" style="width:100%;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;" />
+    </div>
+    <div class="field">
+      <strong>Applicable equipment / cargo tags</strong>
+      <label><input type="checkbox" value="cranes" class="tagOpt" /> Cargo cranes</label>
+      <label><input type="checkbox" value="bwts" class="tagOpt" /> Ballast water treatment</label>
+      <label><input type="checkbox" value="lng" class="tagOpt" /> Dual-fuel / LNG</label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button class="btn" id="closeProfileBtn">Cancel</button>
+      <button class="btn active" id="saveProfileBtn">Save profile</button>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "ship_checklist_v1";
+
+    const QUESTIONS = [
+      {
+        id: "1.1",
+        section: "Section 1 — Certification & Docs",
+        rank: "Master",
+        location: "Bridge",
+        tag: "universal",
+        title: "Statutory certificates valid and indexed",
+        guidance: "Confirm original certificates, annual endorsements, and exemption letters match vessel particulars.",
+        checks: [
+          "Trading certificates within validity window",
+          "Latest annual/intermediate endorsements signed"
+        ]
+      },
+      {
+        id: "4.2",
+        section: "Section 4 — Navigation",
+        rank: "2nd Officer",
+        location: "Bridge",
+        tag: "universal",
+        title: "Passage plan verified berth-to-berth",
+        guidance: "Check ENC updates, UKC calculations, abort lines, and Master sign-off.",
+        checks: [
+          "Latest weekly chart corrections applied",
+          "UKC sheet signed for current draft"
+        ]
+      },
+      {
+        id: "8.1",
+        section: "Section 8 — Cargo Gear",
+        rank: "Chief Officer",
+        location: "Main Deck",
+        tag: "cranes",
+        title: "Deck crane wire logs and limit switches verified",
+        guidance: "Cross-check cargo gear register entries against recent greasing and limit-switch tests.",
+        checks: [
+          "Luffing and hoisting limit switches tested",
+          "Wire certificates match installed drums"
+        ]
+      },
+      {
+        id: "10.3",
+        section: "Section 10 — Engine & Environment",
+        rank: "Chief Engineer",
+        location: "Engine Room",
+        tag: "bwts",
+        title: "Ballast water record book matches system logs",
+        guidance: "Compare electronic alarms and bypass logs with signed BWRB entries.",
+        checks: [
+          "Sensor calibration dates current",
+          "No unexplained bypass alarms"
+        ]
+      }
+    ];
+
+    const defaultState = {
+      profile: { vesselName: "MV KEN EI", inspDate: "", tags: new Array("cranes", "bwts") },
+      items: {}
+    };
+
+    let state = loadState();
+    let currentView = "section";
+    let todoOnly = false;
+    const expanded = new Set();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? Object.assign({}, defaultState, JSON.parse(raw)) : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getItem(id) {
+      if (!state.items[id]) {
+        state.items[id] = { checks: {}, status: "open", note: "" };
+      }
+      return state.items[id];
+    }
+
+    function applicableQuestions() {
+      return QUESTIONS.filter(q => q.tag === "universal" || state.profile.tags.includes(q.tag));
+    }
+
+    function isReady(q) {
+      const it = getItem(q.id);
+      if (it.status === "finding" || it.status === "na") return false;
+      if (it.status === "ok") return true;
+      return q.checks.length > 0 && q.checks.every((_, idx) => Boolean(it.checks[idx]));
+    }
+
+    function render() {
+      const qs = applicableQuestions();
+      const active = qs.filter(q => getItem(q.id).status !== "na");
+      const readyCount = active.filter(isReady).length;
+      const pct = active.length ? Math.round((readyCount / active.length) * 100) : 0;
+
+      let countdown = "";
+      if (state.profile.inspDate) {
+        const days = Math.ceil((new Date(state.profile.inspDate + "T00:00:00") - new Date()) / 86400000);
+        countdown = days >= 0 ? ` · ${days}d to inspection` : ` · ${Math.abs(days)}d past date`;
+      }
+
+      document.getElementById("vesselTitle").textContent = `${state.profile.vesselName} — Inspection Prep`;
