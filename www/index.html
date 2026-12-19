@@ -56,10 +56,7 @@
       border-bottom: 1px solid var(--line);
       flex-wrap: wrap;
     }
-    button, select, input, textarea {
-      font: inherit;
-      font-size: 13px;
-    }
+    button, select, input, textarea { font: inherit; font-size: 13px; }
     .btn {
       border: 1px solid var(--line);
       background: #fff;
@@ -68,16 +65,8 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    .btn.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .btn.ghost {
-      background: rgba(255,255,255,0.14);
-      color: #fff;
-      border-color: rgba(255,255,255,0.3);
-    }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.ghost { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3); }
     main { padding: 12px; max-width: 780px; margin: 0 auto; }
     .group-title {
       font-size: 12px;
@@ -94,13 +83,7 @@
       padding: 12px;
       margin-bottom: 10px;
     }
-    .q-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      cursor: pointer;
-    }
+    .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; cursor: pointer; }
     .q-title { font-weight: 600; font-size: 14px; }
     .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .badge {
@@ -115,13 +98,7 @@
     .badge.finding { color: var(--warn); border-color: #f3c48e; background: #fff7ed; }
     .badge.na { color: var(--na); background: #f3f4f6; }
     .body { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
-    .sub {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 5px 0;
-      font-size: 13px;
-    }
+    .sub { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; font-size: 13px; }
     .guidance {
       background: #f0f5fb;
       border-left: 3px solid var(--accent);
@@ -139,8 +116,19 @@
       margin-top: 6px;
     }
     .status-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-    dialog {
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+    .modal-card {
       width: min(92vw, 440px);
+      background: #fff;
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 16px;
@@ -176,32 +164,39 @@
 
   <main id="list"></main>
 
-  <dialog id="profileDialog">
-    <h3 style="margin-top:0">Vessel Profile</h3>
-    <div class="field">
-      <strong>Vessel name</strong>
-      <input id="vesselNameInput" type="text" style="width:100%;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;" />
+  <div id="profileModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="margin-top:0">Vessel Profile</h3>
+      <div class="field">
+        <strong>Vessel name</strong>
+        <input id="vesselNameInput" type="text" style="width:100%;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;" />
+      </div>
+      <div class="field">
+        <strong>Inspection date (optional)</strong>
+        <input id="inspDateInput" type="date" style="width:100%;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;" />
+      </div>
+      <div class="field">
+        <strong>Applicable equipment / cargo tags</strong>
+        <label><input type="checkbox" value="cranes" class="tagOpt" /> Cargo cranes</label>
+        <label><input type="checkbox" value="bwts" class="tagOpt" /> Ballast water treatment</label>
+        <label><input type="checkbox" value="lng" class="tagOpt" /> Dual-fuel / LNG</label>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button class="btn" id="closeProfileBtn">Cancel</button>
+        <button class="btn active" id="saveProfileBtn">Save profile</button>
+      </div>
     </div>
-    <div class="field">
-      <strong>Inspection date (optional)</strong>
-      <input id="inspDateInput" type="date" style="width:100%;padding:6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;" />
-    </div>
-    <div class="field">
-      <strong>Applicable equipment / cargo tags</strong>
-      <label><input type="checkbox" value="cranes" class="tagOpt" /> Cargo cranes</label>
-      <label><input type="checkbox" value="bwts" class="tagOpt" /> Ballast water treatment</label>
-      <label><input type="checkbox" value="lng" class="tagOpt" /> Dual-fuel / LNG</label>
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
-      <button class="btn" id="closeProfileBtn">Cancel</button>
-      <button class="btn active" id="saveProfileBtn">Save profile</button>
-    </div>
-  </dialog>
+  </div>
 
   <script>
-    const STORAGE_KEY = "ship_checklist_v1";
+    window.onerror = function (msg) {
+      var el = document.getElementById("list");
+      if (el) el.innerHTML = "<div class='card'>Script error: " + String(msg) + "</div>";
+    };
 
-    const QUESTIONS = [
+    var STORAGE_KEY = "ship_checklist_v1";
+
+    var QUESTIONS = [
       {
         id: "1.1",
         section: "Section 1 — Certification & Docs",
@@ -256,27 +251,38 @@
       }
     ];
 
-    const defaultState = {
+    var defaultState = {
       profile: { vesselName: "MV KEN EI", inspDate: "", tags: new Array("cranes", "bwts") },
       items: {}
     };
 
-    let state = loadState();
-    let currentView = "section";
-    let todoOnly = false;
-    const expanded = new Set();
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? Object.assign({}, defaultState, JSON.parse(raw)) : structuredClone(defaultState);
-      } catch {
-        return structuredClone(defaultState);
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        var parsed = JSON.parse(raw);
+        if (!parsed || !parsed.profile) return cloneDefault();
+        if (!parsed.items) parsed.items = {};
+        if (!Array.isArray(parsed.profile.tags)) parsed.profile.tags = new Array("cranes", "bwts");
+        return parsed;
+      } catch (e) {
+        return cloneDefault();
       }
     }
 
+    var state = loadState();
+    var currentView = "section";
+    var todoOnly = false;
+    var expanded = {};
+
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
     }
 
     function getItem(id) {
@@ -287,26 +293,239 @@
     }
 
     function applicableQuestions() {
-      return QUESTIONS.filter(q => q.tag === "universal" || state.profile.tags.includes(q.tag));
+      return QUESTIONS.filter(function (q) {
+        return q.tag === "universal" || state.profile.tags.indexOf(q.tag) !== -1;
+      });
     }
 
     function isReady(q) {
-      const it = getItem(q.id);
+      var it = getItem(q.id);
       if (it.status === "finding" || it.status === "na") return false;
       if (it.status === "ok") return true;
-      return q.checks.length > 0 && q.checks.every((_, idx) => Boolean(it.checks[idx]));
+  return q.checks.length > 0 && q.checks.every(function (_, idx) {
+    return Boolean(it.checks[idx]);
+  });
+}
+
+function render() {
+  var qs = applicableQuestions();
+  var active = qs.filter(function (q) {
+    return getItem(q.id).status !== "na";
+  });
+  var readyCount = active.filter(isReady).length;
+  var pct = active.length ? Math.round((readyCount / active.length) * 100) : 0;
+
+  var countdown = "";
+  if (state.profile.inspDate) {
+    var days = Math.ceil((new Date(state.profile.inspDate + "T00:00:00") - new Date()) / 86400000);
+    countdown = days >= 0 ? " · " + days + "d to inspection" : " · " + Math.abs(days) + "d past date";
+  }
+
+  document.getElementById("vesselTitle").textContent = state.profile.vesselName + " — Inspection Prep";
+  document.getElementById("readinessText").textContent = readyCount + " of " + active.length + " questions ready (" + pct + "%)" + countdown;
+  document.getElementById("readinessBar").style.width = pct + "%";
+
+  var filtered = qs.filter(function (q) {
+    if (!todoOnly) return true;
+    var st = getItem(q.id).status;
+    return st !== "na" && !isReady(q);
+  });
+
+  var groupOrder = new Array();
+  var groups = {};
+  filtered.forEach(function (q) {
+    var key = q[currentView];
+    if (!groups[key]) {
+      groups[key] = new Array();
+      groupOrder.push(key);
     }
+    groups[key].push(q);
+  });
 
-    function render() {
-      const qs = applicableQuestions();
-      const active = qs.filter(q => getItem(q.id).status !== "na");
-      const readyCount = active.filter(isReady).length;
-      const pct = active.length ? Math.round((readyCount / active.length) * 100) : 0;
+  var listEl = document.getElementById("list");
+  listEl.innerHTML = "";
+  if (!filtered.length) {
+    listEl.innerHTML = "<div class='card'>No items match the current filter.</div>";
+    return;
+  }
 
-      let countdown = "";
-      if (state.profile.inspDate) {
-        const days = Math.ceil((new Date(state.profile.inspDate + "T00:00:00") - new Date()) / 86400000);
-        countdown = days >= 0 ? ` · ${days}d to inspection` : ` · ${Math.abs(days)}d past date`;
+  groupOrder.forEach(function (groupName) {
+    var h = document.createElement("div");
+    h.className = "group-title";
+    h.textContent = groupName;
+    listEl.appendChild(h);
+
+    groups[groupName].forEach(function (q) {
+      var it = getItem(q.id);
+      var ready = isReady(q);
+      var card = document.createElement("div");
+      card.className = "card";
+
+      var badgeClass = it.status === "na" ? "na" : it.status === "finding" ? "finding" : ready ? "ready" : "";
+      var badgeText = it.status === "na" ? "N/A" : it.status === "finding" ? "Finding" : ready ? "Ready" : "To-do";
+
+      var head = document.createElement("div");
+      head.className = "q-head";
+      head.innerHTML =
+        "<div><div class='q-title'>" + q.id + " · " + q.title + "</div>" +
+        "<div class='meta'>" + q.rank + " · " + q.location + "</div></div>" +
+        "<span class='badge " + badgeClass + "'>" + badgeText + "</span>";
+      head.onclick = function () {
+        expanded[q.id] = !expanded[q.id];
+        render();
+      };
+      card.appendChild(head);
+
+      if (expanded[q.id]) {
+        var body = document.createElement("div");
+        body.className = "body";
+
+        var g = document.createElement("div");
+        g.className = "guidance";
+        g.textContent = "Guidance: " + q.guidance;
+        body.appendChild(g);
+
+        q.checks.forEach(function (text, idx) {
+          var row = document.createElement("label");
+          row.className = "sub";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = Boolean(it.checks[idx]);
+          cb.onchange = function () {
+            it.checks[idx] = cb.checked;
+            if (it.status === "na") it.status = "open";
+            saveState();
+            render();
+          };
+          var span = document.createElement("span");
+          span.textContent = text;
+          row.appendChild(cb);
+          row.appendChild(span);
+          body.appendChild(row);
+        });
+
+        var note = document.createElement("textarea");
+        note.placeholder = "Evidence, action taken, or defect reference...";
+        note.value = it.note || "";
+        note.oninput = function () {
+          it.note = note.value;
+          saveState();
+        };
+        body.appendChild(note);
+
+        var statusRow = document.createElement("div");
+        statusRow.className = "status-row";
+        var statuses = new Array(
+          { val: "ok", label: "Mark OK" },
+          { val: "finding", label: "Open Finding" },
+          { val: "na", label: "⊘ N/A" },
+          { val: "open", label: "Reset Status" }
+        );
+        statuses.forEach(function (item) {
+          var b = document.createElement("button");
+          b.className = "btn " + (it.status === item.val ? "active" : "");
+          b.textContent = item.label;
+          b.onclick = function () {
+            it.status = item.val;
+            saveState();
+            render();
+          };
+          statusRow.appendChild(b);
+        });
+        body.appendChild(statusRow);
+        card.appendChild(body);
       }
 
-      document.getElementById("vesselTitle").textContent = `${state.profile.vesselName} — Inspection Prep`;
+      listEl.appendChild(card);
+    });
+  });
+}
+
+function downloadFile(name, content, type) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(new Array(content), { type: type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+Array.prototype.forEach.call(document.querySelectorAll("#viewTabs button"), function (btn) {
+  btn.onclick = function () {
+    Array.prototype.forEach.call(document.querySelectorAll("#viewTabs button"), function (b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    currentView = btn.getAttribute("data-view");
+    render();
+  };
+});
+
+document.getElementById("todoToggle").onclick = function (e) {
+  todoOnly = !todoOnly;
+  e.currentTarget.classList.toggle("active", todoOnly);
+  render();
+};
+
+document.getElementById("exportJsonBtn").onclick = function () {
+  downloadFile("vessel-checklist-backup.json", JSON.stringify(state, null, 2), "application/json");
+};
+
+document.getElementById("importJsonBtn").onclick = function () {
+  document.getElementById("importFile").click();
+};
+
+document.getElementById("importFile").onchange = function (e) {
+  var file = e.target.files && e.target.files.length ? e.target.files.item(0) : null;
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      state = JSON.parse(String(reader.result));
+      saveState();
+      render();
+    } catch (err) {}
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+
+document.getElementById("exportTxtBtn").onclick = function () {
+  var lines = new Array("Vessel: " + state.profile.vesselName, "");
+  applicableQuestions().forEach(function (q) {
+    var it = getItem(q.id);
+    var tag = it.status === "na" ? "N/A" : it.status === "finding" ? "FINDING" : isReady(q) ? "READY" : "TO-DO";
+    lines.push("[" + tag + "] " + q.id + " (" + q.rank + " / " + q.location + ") - " + q.title);
+    if (it.note) lines.push("  Note: " + it.note);
+  });
+  downloadFile("inspection-report.txt", lines.join("\n"), "text/plain");
+};
+
+var modal = document.getElementById("profileModal");
+document.getElementById("openProfileBtn").onclick = function () {
+  document.getElementById("vesselNameInput").value = state.profile.vesselName;
+  document.getElementById("inspDateInput").value = state.profile.inspDate || "";
+  Array.prototype.forEach.call(document.querySelectorAll(".tagOpt"), function (cb) {
+    cb.checked = state.profile.tags.indexOf(cb.value) !== -1;
+  });
+  modal.classList.remove("hidden");
+};
+document.getElementById("closeProfileBtn").onclick = function () {
+  modal.classList.add("hidden");
+};
+document.getElementById("saveProfileBtn").onclick = function () {
+  state.profile.vesselName = document.getElementById("vesselNameInput").value.trim() || "Vessel";
+  state.profile.inspDate = document.getElementById("inspDateInput").value;
+  var nextTags = new Array();
+  Array.prototype.forEach.call(document.querySelectorAll(".tagOpt"), function (cb) {
+    if (cb.checked) nextTags.push(cb.value);
+  });
+  state.profile.tags = nextTags;
+  saveState();
+  modal.classList.add("hidden");
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
